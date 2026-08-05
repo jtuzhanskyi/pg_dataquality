@@ -1,0 +1,29 @@
+{
+  "actions": [],
+  "id": "69b64785-8a7e-488f-8f8f-8f945b0ee166",
+  "name": "lawyer_batch_checkpoint",
+  "result_format": {
+    "result_format": "COMPLETE",
+    "unexpected_index_column_names": [
+      "id",
+      "name",
+      "firm_name",
+      "title",
+      "office",
+      "practice_areas",
+      "experience",
+      "representative_matters",
+      "education",
+      "bar_admissions",
+      "recognitions",
+      "publications",
+      "languages"
+    ]
+  },
+  "validation_definitions": [
+    {
+      "id": "2ef6f367-da9f-4ea0-9140-63144e206c89",
+      "name": "lawyer_batch_validation"
+    }
+  ]
+}

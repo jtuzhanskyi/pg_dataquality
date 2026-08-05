@@ -1,0 +1,189 @@
+{
+  "expectations": [
+    {
+      "id": "ac682e78-0690-4653-a8d4-3ca1f9f5d6f4",
+      "kwargs": {
+        "column": "name"
+      },
+      "meta": {},
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "376f79be-7cbd-43ca-9271-efb0c9492ed6",
+      "kwargs": {
+        "column": "firm_name"
+      },
+      "meta": {},
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "fc42c62d-1aa9-4a89-b062-d19c877fc84b",
+      "kwargs": {
+        "column": "title"
+      },
+      "meta": {},
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "7ec4653b-dc4e-49c7-bc9c-19947391c6e8",
+      "kwargs": {
+        "column": "email"
+      },
+      "meta": {},
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "62a08307-46f7-45ee-bcc6-501f0d0bf5dd",
+      "kwargs": {
+        "column": "office"
+      },
+      "meta": {},
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "c4127c97-d4c7-4664-a3b9-3351f1c5a33f",
+      "kwargs": {
+        "column": "practice_areas"
+      },
+      "meta": {},
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "25a59a8f-43f0-4523-92fc-11faa4bae9cf",
+      "kwargs": {
+        "column": "title",
+        "value_set": [
+          "Partner",
+          "Of Counsel",
+          "Counsel",
+          "Senior Associate",
+          "Associate"
+        ]
+      },
+      "meta": {},
+      "type": "expect_column_values_to_be_in_set"
+    },
+    {
+      "id": "62085c64-e011-4f8a-9d8e-8597e72b3b73",
+      "kwargs": {
+        "min_value": 1
+      },
+      "meta": {},
+      "type": "expect_table_row_count_to_be_between"
+    },
+    {
+      "id": "a315d461-231f-490d-be2c-505dc1d69cc4",
+      "kwargs": {
+        "column": "name",
+        "field_name": "name"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "3a6dafc7-a71e-4c83-bb46-f8c4799bc9c1",
+      "kwargs": {
+        "column": "firm_name",
+        "field_name": "firm_name"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "f32c5942-d02e-4648-9bdf-0a5b968abc9e",
+      "kwargs": {
+        "column": "title",
+        "field_name": "title"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "db2df415-3b9d-443f-a8cb-17eeb3f46518",
+      "kwargs": {
+        "column": "office",
+        "field_name": "office"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "fd7a3da6-9b83-4140-8957-75fcec29aa4a",
+      "kwargs": {
+        "column": "practice_areas",
+        "field_name": "practice_areas"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "504d9026-a0bd-47c9-9b82-2a65b6f1730f",
+      "kwargs": {
+        "column": "experience",
+        "field_name": "experience"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "3f13bd62-e3e3-4bde-9e41-3bac46c02afe",
+      "kwargs": {
+        "column": "representative_matters",
+        "field_name": "representative_matters"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "d322855b-c876-41b1-9d02-933fb254a9d1",
+      "kwargs": {
+        "column": "education",
+        "field_name": "education"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "dbe0d3ef-e9d9-455d-9116-111236a35038",
+      "kwargs": {
+        "column": "bar_admissions",
+        "field_name": "bar_admissions"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "716ab479-9911-46cb-9eda-02c18fa1257c",
+      "kwargs": {
+        "column": "recognitions",
+        "field_name": "recognitions"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "fba5f215-52a3-4a32-b751-ca308a774f92",
+      "kwargs": {
+        "column": "publications",
+        "field_name": "publications"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    },
+    {
+      "id": "613beaef-789d-4408-8078-a68255292ab3",
+      "kwargs": {
+        "column": "languages",
+        "field_name": "languages"
+      },
+      "meta": {},
+      "type": "expect_column_embedding_to_match_reference_set"
+    }
+  ],
+  "id": "07390c32-c4f0-4a3b-9ce4-953f01d6285e",
+  "meta": {
+    "great_expectations_version": "1.2.5"
+  },
+  "name": "lawyer_batch_suite",
+  "notes": null
+}

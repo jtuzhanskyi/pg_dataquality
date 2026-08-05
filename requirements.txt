@@ -1,0 +1,7 @@
+psycopg2-binary==2.9.9
+SQLAlchemy==2.0.35
+Faker==30.8.2
+sentence-transformers==3.2.1
+great_expectations==1.2.5
+numpy==1.26.4
+python-dotenv==1.0.1

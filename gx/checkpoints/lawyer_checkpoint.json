@@ -1,0 +1,12 @@
+{
+  "actions": [],
+  "id": "065db4c6-af92-4dc1-b3c9-31b5c44a8c1f",
+  "name": "lawyer_checkpoint",
+  "result_format": "SUMMARY",
+  "validation_definitions": [
+    {
+      "id": "9e81e969-feaf-43fa-907b-0867e71ef4f5",
+      "name": "lawyer_validation"
+    }
+  ]
+}
