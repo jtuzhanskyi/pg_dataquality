@@ -15,7 +15,8 @@ from pathlib import Path
 import great_expectations as gx
 
 from src.config import QUALIFIED_TABLE, SCHEMA_NAME, TABLE_NAME
-from src.db import get_database_url
+from src.db import get_database_url, get_engine
+from src.quality.encode_batch import encode_current_batch
 from src.quality.suite import SUITE_NAME, build_suite
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -73,6 +74,12 @@ def _replace_checkpoint(context, validation_definition):
 
 
 def run() -> bool:
+    # SIMILARITY_CHECKS (build_suite(), src/quality/similarity_checks.py) read per-row vectors
+    # from the run-scoped legal.lawyer_validation_vectors scratch table — encode current text
+    # into it before validating, same as run_batch_checks.py, so there is no stale-vector risk
+    # here either (spec 006-embedding-corpus-redesign).
+    encode_current_batch(get_engine())
+
     context = gx.get_context(mode="file", project_root_dir=str(REPO_ROOT))
 
     datasource = context.data_sources.add_or_update_postgres(

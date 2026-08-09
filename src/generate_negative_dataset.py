@@ -1,10 +1,11 @@
 """Generate a mixed good/wrong dataset in legal.lawyer to negative-test the GX quality gate.
 
 Targets `lawyer_batch_suite` (`src/quality/run_batch_checks.py`), specifically the
-`expect_column_embedding_to_match_reference_set` check: wrong records are built so their
-embedding for a given column is far (cosine distance > 0.7) from every entry in that column's
-curated reference bucket (`legal.lawyer_embedding`), so the check correctly reports "no match."
-One additional wrong-record category (`invalid_title`) exercises the batch suite's structural
+`expect_column_value_matches_own_field_bucket` check (spec 006-embedding-corpus-redesign): wrong
+records are built with off-topic filler text for a given column, so its validation-time-encoded
+vector classifies nearest to some other embedded field's bucket in `legal.lawyer_reference_corpus`
+rather than its own — the check correctly reports a field-assignment mismatch. One additional
+wrong-record category (`invalid_title`) exercises the batch suite's structural
 `expect_column_values_to_be_in_set` check for comparison.
 
 Inserts a configurable number of "good" records (pass every batch-suite rule) and "wrong"
@@ -49,9 +50,9 @@ VIOLATION_BUILDERS_ORDER = [
 
 EXPECTED_EXPECTATION_TYPE = {
     "invalid_title": "expect_column_values_to_be_in_set",
-    "name_reference_mismatch": "expect_column_embedding_to_match_reference_set",
-    "firm_name_reference_mismatch": "expect_column_embedding_to_match_reference_set",
-    "practice_area_reference_mismatch": "expect_column_embedding_to_match_reference_set",
+    "name_reference_mismatch": "expect_column_value_matches_own_field_bucket",
+    "firm_name_reference_mismatch": "expect_column_value_matches_own_field_bucket",
+    "practice_area_reference_mismatch": "expect_column_value_matches_own_field_bucket",
 }
 
 INSERT_SQL = text(
@@ -100,10 +101,10 @@ def build_invalid_title_record(faker: Faker, rng: random.Random, index: int) -> 
     return record
 
 
-# Each phrase below was verified (see research.md) to sit at cosine distance > 0.7 — the
-# `REFERENCE_DISTANCE_THRESHOLD` in src/quality/reference_checks.py — from every embedding in
-# legal.lawyer_embedding for the corresponding field_name, so expect_column_embedding_to_match_
-# reference_set reports "no match" for these values with a comfortable safety margin.
+# Each phrase below is off-topic filler text, chosen so its vector lands far from every bucket
+# in legal.lawyer_reference_corpus for the field it's inserted into — including that field's own
+# bucket — so expect_column_value_matches_own_field_bucket's argmin lands on some other field's
+# bucket instead, reporting a field-assignment mismatch.
 NAME_MISMATCH_PHRASES = [
     "0101010101 1010101010 0101010101",
     "A committee of squirrels ratified the interstellar taco treaty",

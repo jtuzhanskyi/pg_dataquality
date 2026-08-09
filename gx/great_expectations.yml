@@ -85,15 +85,15 @@ fluent_datasources:
     type: postgres
     id: ebd3b97a-5b88-4535-b07d-3971b03fcdf0
     assets:
-      lawyer_with_embeddings:
+      lawyer_batch:
         type: table
-        id: 84b1e6db-b4d3-4cbe-a2ea-de300ebcd914
+        id: 496663e1-6433-4384-862b-082e3d47186d
         batch_metadata: {}
         batch_definitions:
           whole_table:
-            id: fccc2769-2fd5-440e-bccf-0d3fbf6d93db
+            id: 00210a14-e0c2-4ce3-be3e-a4524eab2512
             partitioner:
-        table_name: lawyer_with_embeddings
+        table_name: lawyer
         schema_name: legal
     connection_string: 
       postgresql+psycopg2://pgquality:pgquality@localhost:5433/pgquality

@@ -1,29 +1,30 @@
 """pgvector-backed semantic data-quality checks.
 
-Near-duplicate detection, embedding/text null-consistency, and semantic outlier detection —
-see `research.md` ("Wiring similarity checks into Great Expectations") and `data-model.md`
-("Validation Rules Summary") for the design rationale. Each check is expressed as a raw SQL
-query returning the rows considered "unexpected"; `{batch}` is substituted by Great
-Expectations with the table/batch under validation.
+Near-duplicate detection and semantic outlier detection — see `research.md` ("Wiring similarity
+checks into Great Expectations") and `data-model.md` ("Validation Rules Summary") for the design
+rationale. Each check is expressed as a raw SQL query returning the rows considered "unexpected";
+`{batch}` is substituted by Great Expectations with the table/batch under validation.
 
-Per-row embeddings no longer live as columns on `{batch}` itself (legal.lawyer) — they live in
-EMBEDDING_ROW_TABLE (legal.lawyer_embedding_row), joined by `lawyer_id` (see
-sql/004_move_row_embeddings.sql, spec 003-drop-embeddings-readable-reports). Every query below
-joins to that table explicitly rather than reading an embedding column directly off `{batch}`.
+Per-row vectors no longer live in a persisted sibling table — they live in
+QUALIFIED_VALIDATION_VECTOR_TABLE (legal.lawyer_validation_vectors), a run-scoped scratch table
+freshly (re)populated by src/quality/encode_batch.py at the start of every checkpoint run (spec
+006-embedding-corpus-redesign), keyed by `(lawyer_id, field_name)`. Every query below joins to
+that table, filtered to the relevant `field_name`, instead of reading a persisted embedding
+column.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.config import EMBEDDED_COLUMNS, EMBEDDING_ROW_TABLE, embedding_column
+from src.config import QUALIFIED_VALIDATION_VECTOR_TABLE
 
 # Cosine similarity above which two rows in the same firm are considered a likely duplicate.
 NAME_SIMILARITY_THRESHOLD = 0.97
 # pgvector's `<=>` operator returns cosine *distance* (1 - similarity).
 NAME_DISTANCE_THRESHOLD = 1 - NAME_SIMILARITY_THRESHOLD
 
-# Cosine distance from the table centroid beyond which a practice_areas embedding is
+# Cosine distance from the table centroid beyond which a practice_areas vector is
 # considered a semantic outlier (e.g. a failed/garbage embedding).
 OUTLIER_DISTANCE_THRESHOLD = 0.9
 
@@ -38,71 +39,51 @@ class SimilarityCheck:
 NEAR_DUPLICATE_CHECK = SimilarityCheck(
     name="near_duplicate_names",
     description=(
-        "Flags pairs of distinct rows in the same firm whose name embeddings are more than "
+        "Flags pairs of distinct rows in the same firm whose name vectors are more than "
         f"{NAME_SIMILARITY_THRESHOLD:.0%} cosine-similar (likely duplicate directory entries)."
     ),
-    # Per-row embeddings live in EMBEDDING_ROW_TABLE (legal.lawyer_embedding_row), joined by id —
-    # see sql/004_move_row_embeddings.sql. Each side of the self-join gets its own join to that
-    # table since the embeddings are no longer columns on the batch table itself.
+    # Per-row vectors live in the run-scoped legal.lawyer_validation_vectors, joined by lawyer_id
+    # and filtered to field_name = 'name'. Each side of the self-join gets its own join to that
+    # table since vectors are no longer columns on the batch table itself.
     query=f"""
         SELECT a.id AS id_a, b.id AS id_b, a.name AS name_a, b.name AS name_b,
-               1 - (ea.name_embedding <=> eb.name_embedding) AS similarity
+               1 - (va.vector <=> vb.vector) AS similarity
         FROM {{batch}} a
         JOIN {{batch}} b ON a.id < b.id AND a.firm_name = b.firm_name
-        JOIN {EMBEDDING_ROW_TABLE} ea ON ea.lawyer_id = a.id
-        JOIN {EMBEDDING_ROW_TABLE} eb ON eb.lawyer_id = b.id
-        WHERE ea.name_embedding IS NOT NULL AND eb.name_embedding IS NOT NULL
-          AND (ea.name_embedding <=> eb.name_embedding) < {NAME_DISTANCE_THRESHOLD}
+        JOIN {QUALIFIED_VALIDATION_VECTOR_TABLE} va ON va.lawyer_id = a.id AND va.field_name = 'name'
+        JOIN {QUALIFIED_VALIDATION_VECTOR_TABLE} vb ON vb.lawyer_id = b.id AND vb.field_name = 'name'
+        WHERE (va.vector <=> vb.vector) < {NAME_DISTANCE_THRESHOLD}
     """,
-)
-
-
-def _consistency_query_for(column: str) -> str:
-    embed_col = embedding_column(column)
-    return f"""
-        SELECT l.id, '{column}' AS column_name
-        FROM {{batch}} l
-        LEFT JOIN {EMBEDDING_ROW_TABLE} e ON e.lawyer_id = l.id
-        WHERE (l.{column} IS NOT NULL) IS DISTINCT FROM (e.{embed_col} IS NOT NULL)
-    """
-
-
-EMBEDDING_CONSISTENCY_CHECK = SimilarityCheck(
-    name="embedding_text_consistency",
-    description=(
-        "Flags rows where an embedded column's text and its vector embedding disagree on "
-        "presence — text without an embedding, or an embedding without source text."
-    ),
-    query=" UNION ALL ".join(_consistency_query_for(c) for c in EMBEDDED_COLUMNS),
 )
 
 
 PRACTICE_AREAS_OUTLIER_CHECK = SimilarityCheck(
     name="practice_areas_outliers",
     description=(
-        "Flags rows whose practice_areas embedding is a semantic outlier — cosine distance "
-        f"greater than {OUTLIER_DISTANCE_THRESHOLD} from the table's centroid embedding."
+        "Flags rows whose practice_areas vector is a semantic outlier — cosine distance "
+        f"greater than {OUTLIER_DISTANCE_THRESHOLD} from the table's centroid vector."
     ),
     # NOTE: deliberately a JOIN (not a CTE or comma-join) with `{batch}` appearing exactly
     # once — Great Expectations' placeholder substitution for UnexpectedRowsExpectation only
     # reliably rewrites the simple `FROM {batch} <alias>` / `JOIN {batch} <alias>` shape;
     # CTEs and multiple/comma-joined `{batch}` references were found (empirically) to produce
-    # invalid SQL. The centroid subquery and the embedding join below intentionally reference
-    # the real table names rather than `{batch}` since this project only ever uses a single
-    # whole-table batch, and per-row embeddings live in EMBEDDING_ROW_TABLE, not on `{batch}`.
+    # invalid SQL. The centroid subquery and the vector join below intentionally reference the
+    # real table name rather than `{batch}` since this project only ever uses a single
+    # whole-table batch, and per-row vectors live in the scratch table, not on `{batch}`.
     query=f"""
-        SELECT l.id, (e.practice_areas_embedding <=> c.centroid) AS distance_from_centroid
+        SELECT l.id, (v.vector <=> c.centroid) AS distance_from_centroid
         FROM {{batch}} l
-        JOIN {EMBEDDING_ROW_TABLE} e ON e.lawyer_id = l.id
-        JOIN (SELECT avg(practice_areas_embedding) AS centroid FROM {EMBEDDING_ROW_TABLE}) c ON true
-        WHERE e.practice_areas_embedding IS NOT NULL
-          AND (e.practice_areas_embedding <=> c.centroid) > {OUTLIER_DISTANCE_THRESHOLD}
+        JOIN {QUALIFIED_VALIDATION_VECTOR_TABLE} v ON v.lawyer_id = l.id AND v.field_name = 'practice_areas'
+        JOIN (
+            SELECT avg(vector) AS centroid FROM {QUALIFIED_VALIDATION_VECTOR_TABLE}
+            WHERE field_name = 'practice_areas'
+        ) c ON true
+        WHERE (v.vector <=> c.centroid) > {OUTLIER_DISTANCE_THRESHOLD}
     """,
 )
 
 
 SIMILARITY_CHECKS: list[SimilarityCheck] = [
     NEAR_DUPLICATE_CHECK,
-    EMBEDDING_CONSISTENCY_CHECK,
     PRACTICE_AREAS_OUTLIER_CHECK,
 ]

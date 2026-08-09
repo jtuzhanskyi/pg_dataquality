@@ -1,7 +1,7 @@
 {
   "expectations": [
     {
-      "id": "512d20b2-ce2e-4a2d-9bb7-293481562a2c",
+      "id": "af4aca30-d055-480e-b30e-9f36f872ebeb",
       "kwargs": {
         "column": "name"
       },
@@ -9,7 +9,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "96caf54d-a7ad-44cd-ac33-aa6123eaf2d8",
+      "id": "1cc57be7-1fa1-4149-93a3-faa8ad331900",
       "kwargs": {
         "column": "firm_name"
       },
@@ -17,7 +17,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "b8a7d4d3-7fcb-423c-b384-c22d0b109d29",
+      "id": "c910e12f-529c-40d5-b63f-7a7f39dc9654",
       "kwargs": {
         "column": "title"
       },
@@ -25,7 +25,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "cb4d841f-d5d7-47b1-ab46-3d528dff4de0",
+      "id": "84bf60fe-e87f-467e-94cb-007ebe34d68c",
       "kwargs": {
         "column": "email"
       },
@@ -33,7 +33,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "99103807-5b6a-4ff1-96f6-9c994b8e4683",
+      "id": "d5bedf22-d930-4112-b263-9124f4824b33",
       "kwargs": {
         "column": "office"
       },
@@ -41,7 +41,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "d1ad37e3-d29a-48c1-be47-25f0b3e70cc3",
+      "id": "4cc6af76-1cdc-46a1-9c3a-be43ee7750dd",
       "kwargs": {
         "column": "practice_areas"
       },
@@ -49,7 +49,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "5073cb3f-a5e6-49f6-9b1e-69a55eb58d71",
+      "id": "fbfc9b75-fb29-447a-a868-09b3bf125ee0",
       "kwargs": {
         "column": "email",
         "regex": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
@@ -58,7 +58,7 @@
       "type": "expect_column_values_to_match_regex"
     },
     {
-      "id": "74c15199-f25c-4400-98b3-93c5025ee7fd",
+      "id": "16e39d37-dd92-42b3-a332-ed3029f9f0f9",
       "kwargs": {
         "column": "title",
         "value_set": [
@@ -73,7 +73,7 @@
       "type": "expect_column_values_to_be_in_set"
     },
     {
-      "id": "fcb62f64-5ddb-42ff-bb7a-cdc768086cb1",
+      "id": "9b8ad4bf-311c-4bef-8eaa-503725479f30",
       "kwargs": {
         "min_value": 1
       },
@@ -81,34 +81,25 @@
       "type": "expect_table_row_count_to_be_between"
     },
     {
-      "description": "Flags pairs of distinct rows in the same firm whose name embeddings are more than 97% cosine-similar (likely duplicate directory entries).",
-      "id": "fa799d5c-b66b-404d-93c4-a62693de1a34",
+      "description": "Flags pairs of distinct rows in the same firm whose name vectors are more than 97% cosine-similar (likely duplicate directory entries).",
+      "id": "3985d147-e087-48c3-a9ab-d8f4782ceeee",
       "kwargs": {
-        "unexpected_rows_query": "\n        SELECT a.id AS id_a, b.id AS id_b, a.name AS name_a, b.name AS name_b,\n               1 - (ea.name_embedding <=> eb.name_embedding) AS similarity\n        FROM {batch} a\n        JOIN {batch} b ON a.id < b.id AND a.firm_name = b.firm_name\n        JOIN legal.lawyer_embedding_row ea ON ea.lawyer_id = a.id\n        JOIN legal.lawyer_embedding_row eb ON eb.lawyer_id = b.id\n        WHERE ea.name_embedding IS NOT NULL AND eb.name_embedding IS NOT NULL\n          AND (ea.name_embedding <=> eb.name_embedding) < 0.030000000000000027\n    "
+        "unexpected_rows_query": "\n        SELECT a.id AS id_a, b.id AS id_b, a.name AS name_a, b.name AS name_b,\n               1 - (va.vector <=> vb.vector) AS similarity\n        FROM {batch} a\n        JOIN {batch} b ON a.id < b.id AND a.firm_name = b.firm_name\n        JOIN legal.lawyer_validation_vectors va ON va.lawyer_id = a.id AND va.field_name = 'name'\n        JOIN legal.lawyer_validation_vectors vb ON vb.lawyer_id = b.id AND vb.field_name = 'name'\n        WHERE (va.vector <=> vb.vector) < 0.030000000000000027\n    "
       },
       "meta": {},
       "type": "unexpected_rows_expectation"
     },
     {
-      "description": "Flags rows where an embedded column's text and its vector embedding disagree on presence \u2014 text without an embedding, or an embedding without source text.",
-      "id": "440fda46-519b-4393-9b52-b63928dfc7ce",
+      "description": "Flags rows whose practice_areas vector is a semantic outlier \u2014 cosine distance greater than 0.9 from the table's centroid vector.",
+      "id": "1da5c94d-8884-4367-aa3c-39adf2ef5179",
       "kwargs": {
-        "unexpected_rows_query": "\n        SELECT l.id, 'name' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.name IS NOT NULL) IS DISTINCT FROM (e.name_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'firm_name' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.firm_name IS NOT NULL) IS DISTINCT FROM (e.firm_name_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'title' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.title IS NOT NULL) IS DISTINCT FROM (e.title_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'office' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.office IS NOT NULL) IS DISTINCT FROM (e.office_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'practice_areas' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.practice_areas IS NOT NULL) IS DISTINCT FROM (e.practice_areas_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'experience' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.experience IS NOT NULL) IS DISTINCT FROM (e.experience_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'representative_matters' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.representative_matters IS NOT NULL) IS DISTINCT FROM (e.representative_matters_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'education' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.education IS NOT NULL) IS DISTINCT FROM (e.education_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'bar_admissions' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.bar_admissions IS NOT NULL) IS DISTINCT FROM (e.bar_admissions_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'recognitions' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.recognitions IS NOT NULL) IS DISTINCT FROM (e.recognitions_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'publications' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.publications IS NOT NULL) IS DISTINCT FROM (e.publications_embedding IS NOT NULL)\n     UNION ALL \n        SELECT l.id, 'languages' AS column_name\n        FROM {batch} l\n        LEFT JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        WHERE (l.languages IS NOT NULL) IS DISTINCT FROM (e.languages_embedding IS NOT NULL)\n    "
-      },
-      "meta": {},
-      "type": "unexpected_rows_expectation"
-    },
-    {
-      "description": "Flags rows whose practice_areas embedding is a semantic outlier \u2014 cosine distance greater than 0.9 from the table's centroid embedding.",
-      "id": "d1ea5a87-ab6f-4b90-a483-e0e4133afee5",
-      "kwargs": {
-        "unexpected_rows_query": "\n        SELECT l.id, (e.practice_areas_embedding <=> c.centroid) AS distance_from_centroid\n        FROM {batch} l\n        JOIN legal.lawyer_embedding_row e ON e.lawyer_id = l.id\n        JOIN (SELECT avg(practice_areas_embedding) AS centroid FROM legal.lawyer_embedding_row) c ON true\n        WHERE e.practice_areas_embedding IS NOT NULL\n          AND (e.practice_areas_embedding <=> c.centroid) > 0.9\n    "
+        "unexpected_rows_query": "\n        SELECT l.id, (v.vector <=> c.centroid) AS distance_from_centroid\n        FROM {batch} l\n        JOIN legal.lawyer_validation_vectors v ON v.lawyer_id = l.id AND v.field_name = 'practice_areas'\n        JOIN (\n            SELECT avg(vector) AS centroid FROM legal.lawyer_validation_vectors\n            WHERE field_name = 'practice_areas'\n        ) c ON true\n        WHERE (v.vector <=> c.centroid) > 0.9\n    "
       },
       "meta": {},
       "type": "unexpected_rows_expectation"
     }
   ],
-  "id": "cb7cde33-9ad6-431e-b6b2-e2536fbef147",
+  "id": "060bb93f-1a60-4fb8-ba30-514e6d4d306e",
   "meta": {
     "great_expectations_version": "1.2.5"
   },

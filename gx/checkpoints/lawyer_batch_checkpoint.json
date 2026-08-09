@@ -1,6 +1,6 @@
 {
   "actions": [],
-  "id": "69b64785-8a7e-488f-8f8f-8f945b0ee166",
+  "id": "6cfc7da0-0b49-4ffe-ae9b-21e9d56cd361",
   "name": "lawyer_batch_checkpoint",
   "result_format": {
     "result_format": "COMPLETE",
@@ -22,7 +22,7 @@
   },
   "validation_definitions": [
     {
-      "id": "2ef6f367-da9f-4ea0-9140-63144e206c89",
+      "id": "b29320d1-8bda-4d64-8e53-25923b556bf5",
       "name": "lawyer_batch_validation"
     }
   ]

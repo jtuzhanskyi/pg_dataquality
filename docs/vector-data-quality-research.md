@@ -548,6 +548,8 @@ The relative form cancels out per-field distance scale differences, which is pre
 
 ### 6.5 Suggested schema restructure
 
+> **Superseded by D10–D12**: the `lawyer_embedding_row` / `lawyer_embedding` EAV split below predates the acceptance notes in `docs/vector-data-quality-alternatives.md` §13. The corpus is now a wide table (data column + paired `_vector` column per field, D10), the real lawyer table holds its own data without a join to a separate vector table (D11), and row-level vectors are no longer persisted at all — GE embeds incoming values at validation time with the existing model (D12). Retained here for the taxonomy/matter/bio field-treatment reasoning, which still holds.
+
 Since the table structure is open (PoC, no strict schema):
 
 - **`lawyer`** — descriptive scalars: name, title, office, email, phone, **bio**, education (parsed to degree/school/year), bar_admissions, languages
@@ -588,6 +590,10 @@ Note on `name`: human names sit ~0.12–0.47 from each other almost uniformly, s
 | D7 | **No record-level shift diagnosis** | whole-record shift is not an expected failure mode |
 | D8 | Real-profile corpus work (**US2**) **deferred** | build and validate the mechanism against the existing generated corpus first |
 | D9 | Table restructure is **permitted** | PoC without a strict schema |
+| D10 | Reference corpus is a **wide table**: one data column + one paired `_vector` column per field (e.g. `representative_matters`, `representative_matters_vector`), not the `(id, field_name, embedding)` EAV shape | gives every reference vector its source text for free; see `docs/vector-data-quality-alternatives.md` §13 AN1 |
+| D11 | The real lawyer table **does not JOIN to the vector table** — descriptive data and vectors live in the same table/row | removes `legal.lawyer_with_embeddings` as a join target; alternatives doc §13 AN2 |
+| D12 | GE **embeds incoming data at validation time** with the existing model, rather than comparing pre-materialized row vectors | eliminates stale-vector risk (§1 of alternatives doc); alternatives doc §13 AN3 |
+| D13 | Corpus bucketing follows the **§6.6 field-by-field verdict table for every text column**, including ungated/decoy-only fields, not just the fields under a hard gate | §4.9 measured accuracy collapse when the correct bucket isn't available as a competitor; alternatives doc §13 AN4 |
 
 ---
 

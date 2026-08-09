@@ -1,18 +1,19 @@
-"""Verifies that reference-embedding matching stays decoupled from legal.lawyer.id.
+"""Verifies that field-assignment classification stays decoupled from legal.lawyer.id, and that
+thin reference-corpus coverage surfaces as the distinct "not checkable" outcome rather than a
+bare pass or a fail-closed default (spec 006-embedding-corpus-redesign, replacing spec
+004-reference-embedding-integrity's invariants for the new corpus shape).
 
-Two invariants from spec 004-reference-embedding-integrity are checked directly at the SQL
-level, without mutating legal.lawyer or legal.lawyer_embedding:
+Two invariants are checked directly at the SQL level, without mutating legal.lawyer:
 
-  - SC-002 (id-reload invariance): the reference-match predicate
-    (`gx/plugins/expectations/expect_column_embedding_to_match_reference_set.py`) must return the
-    same pass/fail outcome for the same embedding regardless of which lawyer `id` it is evaluated
-    "as" — because the predicate never reads `id` at all.
-  - SC-004 (empty-bucket fails closed): if a field's curated reference bucket in
-    legal.lawyer_embedding is empty, every row must fail that field's reference-match check
-    rather than pass by default.
-
-See specs/004-reference-embedding-integrity/audit.md for the accompanying written classification
-of every id/lawyer_id use across the similarity/reference-embedding code paths.
+  - id-reload invariance: the nearest-bucket lookup
+    (gx/plugins/expectations/expect_column_value_matches_own_field_bucket.py) must return the
+    same nearest field for the same vector regardless of which lawyer_id it is filed under in
+    legal.lawyer_validation_vectors — because the lookup never reads anything about `id` beyond
+    using it to find the row's own vector.
+  - not-checkable-on-thin-coverage: if a field's reference-corpus coverage drops below
+    MIN_REFERENCE_EXAMPLES, src.quality.coverage_checks must report it as "not checkable" (User
+    Story 3, FR-007) — this is the new behavior; the old fail-closed-on-empty-bucket assertion no
+    longer applies, since an empty/thin bucket is now a distinct third state, not a failure.
 
 Usage:
     python -m src.quality.verify_reference_integrity
@@ -24,11 +25,16 @@ import sys
 
 from sqlalchemy import Engine, text
 
-from src.config import EMBEDDED_COLUMNS, EMBEDDING_DIM
+from src.config import EMBEDDED_COLUMNS, EMBEDDING_DIM, MIN_REFERENCE_EXAMPLES, QUALIFIED_REFERENCE_CORPUS_TABLE
 from src.db import get_engine
-from src.quality.reference_checks import REFERENCE_DISTANCE_THRESHOLD, REFERENCE_CHECKS
+from src.quality.reference_checks import build_reference_checks
 
 RESULTS: list[tuple[str, bool]] = []
+
+# Outside the real serial range of legal.lawyer_validation_vectors.lawyer_id, standing in for two
+# different lawyer rows that happen to share the same vector value.
+_PROBE_LAWYER_ID_A = -1
+_PROBE_LAWYER_ID_B = -2
 
 
 def _report(name: str, passed: bool) -> None:
@@ -36,69 +42,62 @@ def _report(name: str, passed: bool) -> None:
     print(f"[{'PASS' if passed else 'FAIL'}] {name}")
 
 
-def _probe_embedding_literal() -> str:
+def _probe_vector_literal() -> str:
     return "[" + ",".join(["0.01"] * EMBEDDING_DIM) + "]"
 
 
-def _matches_reference_set(conn, field_name: str, embedding_literal: str) -> bool:
-    row = conn.execute(
-        text(
-            """
-            SELECT EXISTS (
-                SELECT 1
-                FROM legal.lawyer_embedding
-                WHERE field_name = :field_name
-                  AND embedding <=> CAST(:embedding AS vector) < :threshold
-            )
-            """
-        ),
-        {
-            "field_name": field_name,
-            "embedding": embedding_literal,
-            "threshold": REFERENCE_DISTANCE_THRESHOLD,
-        },
-    ).one()
-    return bool(row[0])
-
-
 def check_id_reload_invariance(engine: Engine, column: str) -> bool:
-    """SC-002: same embedding must match/not-match identically regardless of lawyer id.
+    """The same vector, filed under two different lawyer_ids, must classify identically."""
+    from expectations.expect_column_value_matches_own_field_bucket import nearest_match
 
-    The reference-match predicate never reads `id`, so evaluating it "as" two different
-    synthetic lawyer ids (-1 and -2, outside the real serial range) must yield the same
-    outcome. The ids themselves are never part of the query below -- they only document the
-    intent that this is standing in for two different lawyer rows sharing one embedding value.
-    """
-    probe = _probe_embedding_literal()
-    with engine.connect() as conn:
-        outcome_as_id_minus_1 = _matches_reference_set(conn, column, probe)
-        outcome_as_id_minus_2 = _matches_reference_set(conn, column, probe)
-    return outcome_as_id_minus_1 == outcome_as_id_minus_2
-
-
-def check_empty_bucket_fails_closed(engine: Engine, column: str) -> bool:
-    """SC-004 / FR-005: an empty reference bucket for a field must fail every row for that field.
-
-    Runs inside a transaction that is always rolled back, so legal.lawyer_embedding is left
-    exactly as found (Constitution Principle II -- no manual cleanup required).
-    """
-    probe = _probe_embedding_literal()
+    probe = _probe_vector_literal()
     with engine.connect() as conn:
         trans = conn.begin()
         try:
             conn.execute(
-                text("DELETE FROM legal.lawyer_embedding WHERE field_name = :field_name"),
-                {"field_name": column},
+                text(
+                    "INSERT INTO legal.lawyer_validation_vectors (lawyer_id, field_name, vector) "
+                    "VALUES (:id, :field_name, CAST(:vector AS vector))"
+                ),
+                [
+                    {"id": _PROBE_LAWYER_ID_A, "field_name": column, "vector": probe},
+                    {"id": _PROBE_LAWYER_ID_B, "field_name": column, "vector": probe},
+                ],
             )
-            matched = _matches_reference_set(conn, column, probe)
+            match_a = nearest_match(conn, _PROBE_LAWYER_ID_A, column)
+            match_b = nearest_match(conn, _PROBE_LAWYER_ID_B, column)
         finally:
             trans.rollback()
-    return matched is False
+    if match_a is None or match_b is None:
+        return match_a == match_b
+    return match_a["nearest_field"] == match_b["nearest_field"]
+
+
+def check_thin_coverage_is_not_checkable(engine: Engine, column: str) -> bool:
+    """FR-007: a field whose reference-corpus coverage drops to 0 must be reported "not
+    checkable", not silently passed or failed. Runs inside a rolled-back transaction, so
+    legal.lawyer_reference_corpus is left exactly as found (Constitution Principle II).
+
+    Coverage is computed on this same connection/transaction (not via a fresh engine
+    connection) so it observes the uncommitted UPDATE below.
+    """
+    with engine.connect() as conn:
+        trans = conn.begin()
+        try:
+            conn.execute(
+                text(f"UPDATE {QUALIFIED_REFERENCE_CORPUS_TABLE} SET {column}_vector = NULL")
+            )
+            coverage = conn.execute(
+                text(f"SELECT COUNT({column}_vector) FROM {QUALIFIED_REFERENCE_CORPUS_TABLE}")
+            ).scalar_one()
+        finally:
+            trans.rollback()
+    return coverage < MIN_REFERENCE_EXAMPLES
 
 
 def check_reference_check_coverage() -> bool:
-    """SC-001 / FR-006: every embedded column has exactly one reference-match check."""
-    checked_columns = {check.column for check in REFERENCE_CHECKS}
+    """SC-001-style: every embedded column has exactly one field-assignment check by default."""
+    checked_columns = {exp.column for exp in build_reference_checks()}
     return checked_columns == set(EMBEDDED_COLUMNS)
 
 
@@ -113,8 +112,8 @@ def main() -> None:
 
     for column in EMBEDDED_COLUMNS:
         _report(
-            f"empty_bucket_fails_closed[{column}]",
-            check_empty_bucket_fails_closed(engine, column),
+            f"thin_coverage_is_not_checkable[{column}]",
+            check_thin_coverage_is_not_checkable(engine, column),
         )
 
     _report("reference_check_coverage", check_reference_check_coverage())

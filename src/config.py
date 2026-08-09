@@ -18,17 +18,22 @@ SCHEMA_NAME = "legal"
 TABLE_NAME = "lawyer"
 QUALIFIED_TABLE = f"{SCHEMA_NAME}.{TABLE_NAME}"
 
-# Per-row vector embeddings live in a sibling table, keyed by lawyer_id, decoupled from
-# legal.lawyer's descriptive columns (spec 003-drop-embeddings-readable-reports).
-EMBEDDING_ROW_TABLE_NAME = "lawyer_embedding_row"
-EMBEDDING_ROW_TABLE = f"{SCHEMA_NAME}.{EMBEDDING_ROW_TABLE_NAME}"
+# Wide reference corpus of curated profiles: one (<field>, <field>_vector) column pair per
+# embedded field, replacing the EAV legal.lawyer_embedding (spec 006-embedding-corpus-redesign,
+# sql/005_reference_corpus_and_validation_time_encoding.sql). No FK to legal.lawyer.id.
+REFERENCE_CORPUS_TABLE_NAME = "lawyer_reference_corpus"
+QUALIFIED_REFERENCE_CORPUS_TABLE = f"{SCHEMA_NAME}.{REFERENCE_CORPUS_TABLE_NAME}"
 
-# Reporting/quality-check view joining legal.lawyer to EMBEDDING_ROW_TABLE, exposing each
-# descriptive column alongside its embedding as plain sibling columns of the same row (see
-# sql/004_move_row_embeddings.sql). Used as the batch source for checks that need both, e.g.
-# ExpectColumnEmbeddingToMatchReferenceSet.
-EMBEDDING_VIEW_TABLE_NAME = "lawyer_with_embeddings"
-EMBEDDING_VIEW_TABLE = f"{SCHEMA_NAME}.{EMBEDDING_VIEW_TABLE_NAME}"
+# Run-scoped scratch table holding the current run's validation-time-encoded vectors
+# (lawyer_id, field_name, vector) — created/truncated and repopulated within a single checkpoint
+# run, never persisted across runs (src/quality/encode_batch.py).
+VALIDATION_VECTOR_TABLE_NAME = "lawyer_validation_vectors"
+QUALIFIED_VALIDATION_VECTOR_TABLE = f"{SCHEMA_NAME}.{VALIDATION_VECTOR_TABLE_NAME}"
+
+# Coverage floor: a field with fewer than this many non-null reference vectors in
+# legal.lawyer_reference_corpus is reported "not checkable" for the run rather than passing or
+# failing (research.md R4).
+MIN_REFERENCE_EXAMPLES = 10
 
 
 @dataclass(frozen=True)
@@ -63,6 +68,10 @@ EMBEDDED_COLUMNS = [c.name for c in COLUMNS if c.embed]
 
 def embedding_column(column_name: str) -> str:
     return f"{column_name}_embedding"
+
+
+def vector_column(column_name: str) -> str:
+    return f"{column_name}_vector"
 
 
 # --- Synthetic data value pools -------------------------------------------------
