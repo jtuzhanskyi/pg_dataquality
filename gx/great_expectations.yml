@@ -85,13 +85,13 @@ fluent_datasources:
     type: postgres
     id: ebd3b97a-5b88-4535-b07d-3971b03fcdf0
     assets:
-      lawyer_batch:
+      lawyer:
         type: table
-        id: 496663e1-6433-4384-862b-082e3d47186d
+        id: 9aef5729-4706-4407-9673-bfdf2b955d15
         batch_metadata: {}
         batch_definitions:
           whole_table:
-            id: 00210a14-e0c2-4ce3-be3e-a4524eab2512
+            id: 5c35e0df-bce1-4dea-b636-6e49ce94402d
             partitioner:
         table_name: lawyer
         schema_name: legal

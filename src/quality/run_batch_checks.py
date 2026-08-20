@@ -35,6 +35,7 @@ from src.config import QUALIFIED_TABLE, SCHEMA_NAME, TABLE_NAME
 from src.db import get_database_url, get_engine
 from src.quality.coverage_checks import INDISTINGUISHABLE_FIELD_PAIRS, checkable_and_not_checkable_fields
 from src.quality.encode_batch import encode_current_batch
+from src.quality.knn_vote import inconclusive_rows, row_vote
 from src.quality.reference_checks import UNEXPECTED_INDEX_COLUMN_NAMES
 from src.quality.suite import BATCH_SUITE_NAME, build_batch_suite
 
@@ -46,6 +47,7 @@ VALIDATION_DEFINITION_NAME = "lawyer_batch_validation"
 CHECKPOINT_NAME = "lawyer_batch_checkpoint"
 
 FIELD_ASSIGNMENT_EXPECTATION_TYPE = "expect_column_value_matches_own_field_bucket"
+FIELD_ASSIGNMENT_KNN_VOTE_EXPECTATION_TYPE = "expect_column_value_matches_field_bucket_by_knn_vote"
 
 RESULT_FORMAT = {
     "result_format": "COMPLETE",
@@ -121,6 +123,27 @@ def _print_field_assignment_detail(conn, expectation_result) -> None:
         )
 
 
+def _print_knn_vote_detail(conn, expectation_result) -> None:
+    """Print, per failing row, the offending value alongside the cross-bucket k-th-NN vote's
+    winning field and both buckets' scores (contracts/knn_vote_expectation.md Result), parallel
+    to `_print_field_assignment_detail` above but for the pilot pair's vote-based expectation."""
+    column = expectation_result.expectation_config.kwargs.get("column")
+    unexpected_index_list = expectation_result.result.get("unexpected_index_list") or []
+    for entry in unexpected_index_list:
+        lawyer_id = entry.get("id")
+        value = entry.get(column)
+        result = row_vote(conn, lawyer_id, column)
+        if result is None:
+            print(f"    id={lawyer_id} {column}={value!r}: no encoded vector found")
+            continue
+        print(
+            f"    id={lawyer_id} {column}={value!r} -> winning_field={result.winning_field} "
+            f"own_field_score={result.own_field_score:.4f} "
+            f"other_field_score={result.other_field_score:.4f} margin={result.margin:.4f} "
+            f"nearest_reference_text={result.nearest_reference_text!r}"
+        )
+
+
 def run() -> bool:
     engine = get_engine()
 
@@ -159,6 +182,8 @@ def run() -> bool:
                 print(f"[{status}] {exp_type}{detail}")
                 if not expectation_result.success and exp_type == FIELD_ASSIGNMENT_EXPECTATION_TYPE:
                     _print_field_assignment_detail(conn, expectation_result)
+                elif not expectation_result.success and exp_type == FIELD_ASSIGNMENT_KNN_VOTE_EXPECTATION_TYPE:
+                    _print_knn_vote_detail(conn, expectation_result)
 
     print("=" * 72)
     if not_checkable_fields:
@@ -169,6 +194,18 @@ def run() -> bool:
         "Known indistinguishable field pairs (no swap-detection between these): "
         + ", ".join(f"{a}/{b}" for a, b in INDISTINGUISHABLE_FIELD_PAIRS)
     )
+
+    vote_not_checkable = inconclusive_rows(engine)
+    if vote_not_checkable:
+        print(f"INCONCLUSIVE VOTE (margin below threshold): {len(vote_not_checkable)} row(s) — see Data Docs for detail")
+        for row in vote_not_checkable:
+            print(
+                f"    lawyer_id={row['lawyer_id']} field={row['field']} "
+                f"own_field_score={row['own_field_score']:.4f} "
+                f"other_field_score={row['other_field_score']:.4f} margin={row['margin']:.4f}"
+            )
+    else:
+        print("INCONCLUSIVE VOTE (margin below threshold): none")
 
     print("=" * 72)
     print(f"Overall result: {'PASS' if result.success else 'FAIL'}")

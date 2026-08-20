@@ -14,10 +14,10 @@ from __future__ import annotations
 from sentence_transformers import SentenceTransformer
 from sqlalchemy.engine import Engine
 
-from src.config import EMBEDDING_MODEL_NAME
+from src.config import EMBEDDING_MODEL_NAME, KNN_VOTE_FIELD_PAIR
 from src.db import get_engine
 from src.quality.coverage_checks import checkable_and_not_checkable_fields
-from src.quality.field_match import classify_value
+from src.quality.field_match import classify_value, classify_value_by_knn_vote
 
 
 def get_checkable_fields(engine: Engine) -> list[str]:
@@ -55,6 +55,25 @@ def prompt_for_value() -> str:
 
 
 def run_one_check(engine: Engine, model: SentenceTransformer, selected_field: str, value: str) -> None:
+    if selected_field in KNN_VOTE_FIELD_PAIR:
+        result = classify_value_by_knn_vote(engine, value, selected_field, model)
+        if result.outcome == "pass":
+            print(f'PASS — "{value}" matches {selected_field}')
+        elif result.outcome == "mismatch":
+            print(
+                f'FAIL — "{value}" looks like {result.winning_field}, not {selected_field} '
+                f"(own_field_score={result.own_field_score:.4f}, "
+                f"other_field_score={result.other_field_score:.4f}, "
+                f"nearest_reference_text={result.nearest_reference_text!r})"
+            )
+        else:
+            print(
+                f'INCONCLUSIVE — "{value}" scores nearly equally for {result.own_field} '
+                f"({result.own_field_score:.4f}) and {result.other_field} "
+                f"({result.other_field_score:.4f})"
+            )
+        return
+
     result = classify_value(engine, value, model)
     if result.nearest_field == selected_field:
         print(f'PASS — "{value}" matches {selected_field}')

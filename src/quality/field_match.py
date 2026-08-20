@@ -17,6 +17,7 @@ from sqlalchemy.engine import Engine
 
 from src.config import EMBEDDED_COLUMNS, EMBEDDING_MODEL_NAME, QUALIFIED_REFERENCE_CORPUS_TABLE
 from src.quality.encode_batch import to_pgvector_literal
+from src.quality.knn_vote import FieldAssignmentVote, vote
 
 
 @dataclass(frozen=True)
@@ -68,3 +69,24 @@ def classify_value(
         raise ValueError("no checkable field has any reference-corpus coverage")
 
     return ClassificationResult(nearest_field=row.candidate_field, nearest_distance=row.distance)
+
+
+def classify_value_by_knn_vote(
+    engine: Engine, text: str, selected_field: str, model: SentenceTransformer | None = None
+) -> FieldAssignmentVote:
+    """Embed `text` and return the cross-bucket k-th-NN vote (src.quality.knn_vote.vote) between
+    `selected_field` and its `KNN_VOTE_FIELD_PAIR` sibling — the manual-CLI counterpart to
+    classify_value() above, used only when `selected_field` is in `KNN_VOTE_FIELD_PAIR` (spec
+    009-cross-bucket-knn-vote, research.md R6).
+
+    Raises ValueError if `text` is empty/whitespace-only.
+    """
+    stripped = text.strip()
+    if not stripped:
+        raise ValueError("text must not be empty")
+
+    model = model or SentenceTransformer(EMBEDDING_MODEL_NAME)
+    vector = model.encode([stripped], show_progress_bar=False)[0]
+
+    with engine.connect() as conn:
+        return vote(conn, vector, selected_field)

@@ -20,7 +20,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from src.config import EMBEDDED_COLUMNS
+from src.config import EMBEDDED_COLUMNS, KNN_VOTE_FIELD_PAIR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 PLUGINS_DIR = REPO_ROOT / "gx" / "plugins"
@@ -30,13 +30,20 @@ if str(PLUGINS_DIR) not in sys.path:
 from expectations.expect_column_value_matches_own_field_bucket import (  # noqa: E402
     ExpectColumnValueMatchesOwnFieldBucket,
 )
+from expectations.expect_column_value_matches_field_bucket_by_knn_vote import (  # noqa: E402
+    ExpectColumnValueMatchesFieldBucketByKnnVote,
+)
 
 
-def build_reference_checks(fields: list[str] | None = None) -> list[ExpectColumnValueMatchesOwnFieldBucket]:
+def build_reference_checks(
+    fields: list[str] | None = None,
+) -> list[ExpectColumnValueMatchesOwnFieldBucket | ExpectColumnValueMatchesFieldBucketByKnnVote]:
     """One field-assignment expectation per field in `fields` (default: every embedded column).
 
     `fields` is narrowed to just the checkable ones (coverage >= MIN_REFERENCE_EXAMPLES) by
-    src/quality/coverage_checks.py before a checkpoint run — see run_batch_checks.py.
+    src/quality/coverage_checks.py before a checkpoint run — see run_batch_checks.py. Fields in
+    `KNN_VOTE_FIELD_PAIR` (spec 009-cross-bucket-knn-vote) get the cross-bucket k-th-NN vote
+    expectation instead of the 1-NN argmin expectation every other field keeps using.
     """
     target_fields = EMBEDDED_COLUMNS if fields is None else fields
     # `description` is set (and made unique per field) because Great Expectations' suite
@@ -45,12 +52,21 @@ def build_reference_checks(fields: list[str] | None = None) -> list[ExpectColumn
     # ExpectColumnValueMatchesOwnFieldBucket(column="name") is otherwise indistinguishable from
     # an ExpectColumnValuesToNotBeNull(column="name") already in the suite (both have every
     # other field at its default) and gets silently dropped as a "duplicate".
-    return [
-        ExpectColumnValueMatchesOwnFieldBucket(
-            column=field, description=f"Field-assignment check for '{field}'"
-        )
-        for field in target_fields
-    ]
+    checks = []
+    for field in target_fields:
+        if field in KNN_VOTE_FIELD_PAIR:
+            checks.append(
+                ExpectColumnValueMatchesFieldBucketByKnnVote(
+                    column=field, description=f"Cross-bucket k-NN vote field-assignment check for '{field}'"
+                )
+            )
+        else:
+            checks.append(
+                ExpectColumnValueMatchesOwnFieldBucket(
+                    column=field, description=f"Field-assignment check for '{field}'"
+                )
+            )
+    return checks
 
 
 # Default: every embedded field checkable. run_batch_checks.py rebuilds this per run with only

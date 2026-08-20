@@ -1,7 +1,7 @@
 {
   "expectations": [
     {
-      "id": "af4aca30-d055-480e-b30e-9f36f872ebeb",
+      "id": "27396554-a2ff-48a5-988c-de83bed1f3dd",
       "kwargs": {
         "column": "name"
       },
@@ -9,7 +9,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "1cc57be7-1fa1-4149-93a3-faa8ad331900",
+      "id": "d58eff8d-3404-4fde-b695-76b55a4b84f8",
       "kwargs": {
         "column": "firm_name"
       },
@@ -17,7 +17,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "c910e12f-529c-40d5-b63f-7a7f39dc9654",
+      "id": "9c6a99af-b66e-4095-b623-d45a88e9ffaf",
       "kwargs": {
         "column": "title"
       },
@@ -25,7 +25,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "84bf60fe-e87f-467e-94cb-007ebe34d68c",
+      "id": "2b573bb6-28d2-4b48-aac7-3bda747aea79",
       "kwargs": {
         "column": "email"
       },
@@ -33,7 +33,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "d5bedf22-d930-4112-b263-9124f4824b33",
+      "id": "2f005911-9034-42af-9bfa-1b05b86c91bb",
       "kwargs": {
         "column": "office"
       },
@@ -41,7 +41,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "4cc6af76-1cdc-46a1-9c3a-be43ee7750dd",
+      "id": "45ecd199-0391-4aa9-9787-3c0c98f1be1a",
       "kwargs": {
         "column": "practice_areas"
       },
@@ -49,7 +49,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "fbfc9b75-fb29-447a-a868-09b3bf125ee0",
+      "id": "e0f572e1-9fb4-4d44-bef3-5ed374f96f59",
       "kwargs": {
         "column": "email",
         "regex": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
@@ -58,7 +58,7 @@
       "type": "expect_column_values_to_match_regex"
     },
     {
-      "id": "16e39d37-dd92-42b3-a332-ed3029f9f0f9",
+      "id": "fbfd459f-7a8c-4f9e-959c-aa8ce8836520",
       "kwargs": {
         "column": "title",
         "value_set": [
@@ -73,7 +73,7 @@
       "type": "expect_column_values_to_be_in_set"
     },
     {
-      "id": "9b8ad4bf-311c-4bef-8eaa-503725479f30",
+      "id": "4d3fdb51-e603-4b35-80af-a4dfe7d18183",
       "kwargs": {
         "min_value": 1
       },
@@ -82,7 +82,7 @@
     },
     {
       "description": "Flags pairs of distinct rows in the same firm whose name vectors are more than 97% cosine-similar (likely duplicate directory entries).",
-      "id": "3985d147-e087-48c3-a9ab-d8f4782ceeee",
+      "id": "5e1198b2-9ef9-44d2-921f-629750cf118e",
       "kwargs": {
         "unexpected_rows_query": "\n        SELECT a.id AS id_a, b.id AS id_b, a.name AS name_a, b.name AS name_b,\n               1 - (va.vector <=> vb.vector) AS similarity\n        FROM {batch} a\n        JOIN {batch} b ON a.id < b.id AND a.firm_name = b.firm_name\n        JOIN legal.lawyer_validation_vectors va ON va.lawyer_id = a.id AND va.field_name = 'name'\n        JOIN legal.lawyer_validation_vectors vb ON vb.lawyer_id = b.id AND vb.field_name = 'name'\n        WHERE (va.vector <=> vb.vector) < 0.030000000000000027\n    "
       },
@@ -91,7 +91,7 @@
     },
     {
       "description": "Flags rows whose practice_areas vector is a semantic outlier \u2014 cosine distance greater than 0.9 from the table's centroid vector.",
-      "id": "1da5c94d-8884-4367-aa3c-39adf2ef5179",
+      "id": "eb5e38e8-4743-454c-8f47-bbd2af49adc5",
       "kwargs": {
         "unexpected_rows_query": "\n        SELECT l.id, (v.vector <=> c.centroid) AS distance_from_centroid\n        FROM {batch} l\n        JOIN legal.lawyer_validation_vectors v ON v.lawyer_id = l.id AND v.field_name = 'practice_areas'\n        JOIN (\n            SELECT avg(vector) AS centroid FROM legal.lawyer_validation_vectors\n            WHERE field_name = 'practice_areas'\n        ) c ON true\n        WHERE (v.vector <=> c.centroid) > 0.9\n    "
       },
@@ -99,7 +99,7 @@
       "type": "unexpected_rows_expectation"
     }
   ],
-  "id": "060bb93f-1a60-4fb8-ba30-514e6d4d306e",
+  "id": "4079d55b-90e2-44f4-9443-b7e2521353cc",
   "meta": {
     "great_expectations_version": "1.2.5"
   },

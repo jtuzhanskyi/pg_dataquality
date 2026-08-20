@@ -1,11 +1,11 @@
 {
   "data": {
     "asset": {
-      "id": "28256886-0acd-480b-bf1b-895c767d13d5",
+      "id": "9aef5729-4706-4407-9673-bfdf2b955d15",
       "name": "lawyer"
     },
     "batch_definition": {
-      "id": "0e870d0b-f5ec-456d-bb7a-63f63e37572e",
+      "id": "5c35e0df-bce1-4dea-b636-6e49ce94402d",
       "name": "whole_table"
     },
     "datasource": {
@@ -13,10 +13,10 @@
       "name": "pg_quality"
     }
   },
-  "id": "21944d41-5d79-40a2-9154-ea8bb5c4b524",
+  "id": "529bb0a1-8721-4c1d-beec-ec68a4806994",
   "name": "lawyer_validation",
   "suite": {
-    "id": "060bb93f-1a60-4fb8-ba30-514e6d4d306e",
+    "id": "4079d55b-90e2-44f4-9443-b7e2521353cc",
     "name": "lawyer_suite"
   }
 }

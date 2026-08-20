@@ -1,11 +1,11 @@
 {
   "actions": [],
-  "id": "e9bcd580-40ac-4951-b35d-168882cbdf0b",
+  "id": "52a960bf-b70c-4058-b54a-eef094d2ba64",
   "name": "lawyer_checkpoint",
   "result_format": "SUMMARY",
   "validation_definitions": [
     {
-      "id": "21944d41-5d79-40a2-9154-ea8bb5c4b524",
+      "id": "529bb0a1-8721-4c1d-beec-ec68a4806994",
       "name": "lawyer_validation"
     }
   ]

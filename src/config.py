@@ -35,6 +35,14 @@ QUALIFIED_VALIDATION_VECTOR_TABLE = f"{SCHEMA_NAME}.{VALIDATION_VECTOR_TABLE_NAM
 # failing (research.md R4).
 MIN_REFERENCE_EXAMPLES = 10
 
+# Cross-bucket k-th-nearest-neighbor vote pilot (spec 009-cross-bucket-knn-vote): the two
+# embedded fields checked by a bucket-size-invariant k-th-NN margin vote instead of the 1-NN
+# argmin used by every other embedded field (research.md R2/R3/R4).
+KNN_VOTE_FIELD_PAIR: tuple[str, str] = ("practice_areas", "education")
+K_NEIGHBORS: int = MIN_REFERENCE_EXAMPLES
+VOTE_MARGIN: float = 0.05
+assert K_NEIGHBORS <= MIN_REFERENCE_EXAMPLES
+
 
 @dataclass(frozen=True)
 class Column:

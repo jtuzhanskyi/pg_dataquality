@@ -1,7 +1,7 @@
 {
   "expectations": [
     {
-      "id": "5565d97c-d566-4903-b337-ff3e9ae5d072",
+      "id": "f60b3b9e-aa61-4863-8cbb-36b5eee97aa0",
       "kwargs": {
         "column": "name"
       },
@@ -9,7 +9,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "250fca7a-0806-4a1e-b85e-310ce3f64de3",
+      "id": "f4837386-c841-40c7-a9d9-601303868284",
       "kwargs": {
         "column": "firm_name"
       },
@@ -17,7 +17,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "981f1fc7-920f-43db-a9b1-e670d62fd10b",
+      "id": "3386e4f2-2df8-4e28-951f-17c969d77bbe",
       "kwargs": {
         "column": "title"
       },
@@ -25,7 +25,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "c3ca9e70-b7d3-445d-b970-b823d463518e",
+      "id": "0bb8baa2-e0c6-4b3f-96d4-ef0165791988",
       "kwargs": {
         "column": "email"
       },
@@ -33,7 +33,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "4175972b-144d-455f-b261-e28b7fd3c751",
+      "id": "eaaf4a76-bbfc-410a-acd2-8d3d9a9becdb",
       "kwargs": {
         "column": "office"
       },
@@ -41,7 +41,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "6331230f-2ba6-45cc-ad89-fe6782cf7f3b",
+      "id": "89b890e3-cc0c-41df-8c03-b9729d0d598e",
       "kwargs": {
         "column": "practice_areas"
       },
@@ -49,7 +49,7 @@
       "type": "expect_column_values_to_not_be_null"
     },
     {
-      "id": "4d12d594-0cfa-4ec7-a52f-fd581fe02861",
+      "id": "3c81e26e-c388-4294-b1df-6bbf4f3e470a",
       "kwargs": {
         "column": "title",
         "value_set": [
@@ -64,7 +64,7 @@
       "type": "expect_column_values_to_be_in_set"
     },
     {
-      "id": "171bc01d-3350-4b5d-ac5a-1b81f160b341",
+      "id": "1316e361-c29e-4088-855c-6cc9e1ae7abe",
       "kwargs": {
         "min_value": 1
       },
@@ -73,7 +73,7 @@
     },
     {
       "description": "Field-assignment check for 'name'",
-      "id": "2aca1f97-1bd5-4b44-bacc-6964b90b38c3",
+      "id": "f75affb1-1804-4bf0-8a45-f18b00c9087e",
       "kwargs": {
         "column": "name"
       },
@@ -82,7 +82,7 @@
     },
     {
       "description": "Field-assignment check for 'firm_name'",
-      "id": "a75195e7-c980-4db9-a523-f70f79c8bd92",
+      "id": "a694309c-a3e3-4107-8056-474e75d1d762",
       "kwargs": {
         "column": "firm_name"
       },
@@ -91,7 +91,7 @@
     },
     {
       "description": "Field-assignment check for 'title'",
-      "id": "9a36d0ba-0975-48ee-8cba-b458e00341b8",
+      "id": "0bdf60fb-5dc2-4af4-a389-7b507fc37a52",
       "kwargs": {
         "column": "title"
       },
@@ -100,7 +100,7 @@
     },
     {
       "description": "Field-assignment check for 'office'",
-      "id": "a61b4b77-73aa-42de-bae5-66fd8e969587",
+      "id": "d6de0a6a-29f0-4018-ac59-82f143689aec",
       "kwargs": {
         "column": "office"
       },
@@ -108,17 +108,17 @@
       "type": "expect_column_value_matches_own_field_bucket"
     },
     {
-      "description": "Field-assignment check for 'practice_areas'",
-      "id": "4ed7954e-321f-4aba-912b-7ab9aa3190f0",
+      "description": "Cross-bucket k-NN vote field-assignment check for 'practice_areas'",
+      "id": "5fa9ba54-5323-40f4-a27b-9e5a8e83a011",
       "kwargs": {
         "column": "practice_areas"
       },
       "meta": {},
-      "type": "expect_column_value_matches_own_field_bucket"
+      "type": "expect_column_value_matches_field_bucket_by_knn_vote"
     },
     {
       "description": "Field-assignment check for 'experience'",
-      "id": "7711fcc2-119a-46f1-8d4e-313b1f52fdd8",
+      "id": "03e77ed2-80d3-4e1c-b19c-d0205d8986f8",
       "kwargs": {
         "column": "experience"
       },
@@ -127,7 +127,7 @@
     },
     {
       "description": "Field-assignment check for 'representative_matters'",
-      "id": "073bf6ea-f59c-4a7f-83d9-b3a37993b5f6",
+      "id": "9424faa5-c9ee-4c16-ba90-3036aff549a4",
       "kwargs": {
         "column": "representative_matters"
       },
@@ -135,17 +135,17 @@
       "type": "expect_column_value_matches_own_field_bucket"
     },
     {
-      "description": "Field-assignment check for 'education'",
-      "id": "ee599707-757c-49f9-8f1c-35bc7da3d83e",
+      "description": "Cross-bucket k-NN vote field-assignment check for 'education'",
+      "id": "75f2c030-2e4b-44ef-855a-76cec8fe1adb",
       "kwargs": {
         "column": "education"
       },
       "meta": {},
-      "type": "expect_column_value_matches_own_field_bucket"
+      "type": "expect_column_value_matches_field_bucket_by_knn_vote"
     },
     {
       "description": "Field-assignment check for 'bar_admissions'",
-      "id": "8b778011-1f3d-46fe-aacc-a16e1d88a0c6",
+      "id": "f996ec6b-f620-487b-b6d9-e750c6881306",
       "kwargs": {
         "column": "bar_admissions"
       },
@@ -154,7 +154,7 @@
     },
     {
       "description": "Field-assignment check for 'recognitions'",
-      "id": "92dc9e0f-4f04-423b-8e7a-ffc88b98c3c9",
+      "id": "35ce7e20-b2a0-4f46-82b9-1640efc79ba6",
       "kwargs": {
         "column": "recognitions"
       },
@@ -163,7 +163,7 @@
     },
     {
       "description": "Field-assignment check for 'publications'",
-      "id": "382106f8-74e9-40dc-94ca-97b5331813d6",
+      "id": "e72cc3dc-b14f-498a-bb3b-5872264e753f",
       "kwargs": {
         "column": "publications"
       },
@@ -172,7 +172,7 @@
     },
     {
       "description": "Field-assignment check for 'languages'",
-      "id": "b4b0248d-524c-45d4-881e-750be0c2f343",
+      "id": "b7c8ac1d-f634-4fb8-a56e-18b4d18ee79c",
       "kwargs": {
         "column": "languages"
       },
@@ -180,7 +180,7 @@
       "type": "expect_column_value_matches_own_field_bucket"
     }
   ],
-  "id": "af1ac90c-f6b4-4b46-8c46-dfc96809f27d",
+  "id": "ea432bf6-fc9c-4d36-9d68-e51c6ae77f3f",
   "meta": {
     "great_expectations_version": "1.2.5"
   },
